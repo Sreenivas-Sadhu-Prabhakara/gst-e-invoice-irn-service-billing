@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>GST E-Invoice Service Billing · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> GST E-Invoice Service Billing <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India · B2B maintenance, repair and AMC</p>
+    <h1>GST billing for B2B field service, with the e-invoice payload prepared and the portal's IRN recorded</h1>
+    <p class="lede">Work out CGST and SGST or IGST from the place of supply — which for work done at a client's premises is where the premises are, not where the client is registered. Keep the invoice register. Prepare the e-invoice payload for you to upload yourself, and record the IRN and signed QR the portal gives back.</p>
+    <div class="who">
+      <span class="pill">Electrical, plumbing, HVAC and AMC contractors billing registered businesses</span>
+      <span class="pill reg">Section 12(2) &amp; 12(3) IGST Act · Rule 46 &amp; Rule 48(4) CGST Rules</span>
+      <span class="pill">Runs on your machine · nothing is sent anywhere</span>
+    </div>
+  </section>
+
+  <section class="card standout" id="irn-notice">
+    <h2>What this tool does not do</h2>
+    <p id="notice-irn"></p>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="invoices" aria-pressed="true">Invoices</button>
+    <button type="button" data-tab="invoice" aria-pressed="false">Raise or edit an invoice</button>
+    <button type="button" data-tab="catalogue" aria-pressed="false">Service catalogue</button>
+    <button type="button" data-tab="gstr1" aria-pressed="false">GSTR-1 working file</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <div class="card blockers" id="setup" hidden>
+    <h2>Before an invoice can leave draft</h2>
+    <p class="hint">Each of these is a figure or a row that is yours to establish. This tool ships with none of them, because a figure it invented would be a figure that is wrong. Until they are settled every invoice stays a draft and no payload can be prepared.</p>
+    <ul id="setup-list"></ul>
+  </div>
+
+  <!-- ───────── invoices ───────── -->
+  <section class="card panel" id="panel-invoices">
+    <h2>Invoice register</h2>
+    <div class="counts" id="counts"></div>
+    <div id="willnotcost"></div>
+    <div class="tablewrap">
+      <table class="grid" id="invoice-table">
+        <thead><tr>
+          <th>Number</th><th>Date</th><th>Client</th><th>POS</th><th>Levy</th>
+          <th class="num">Total ₹</th><th>IRN</th><th>Stage</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="invoices-empty" hidden>No invoices yet. Start with <strong>Settings</strong>, then the <strong>Service catalogue</strong>, then raise one.</p>
+  </section>
+
+  <!-- ───────── one invoice ───────── -->
+  <section class="card panel" id="panel-invoice" hidden>
+    <h2>Raise or edit an invoice</h2>
+    <p class="hint">An invoice that already carries an IRN cannot be edited: the portal has issued a reference against that exact document. Correct it with a fresh document that references it.</p>
+
+    <form id="invoice-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="inv-number">Invoice number <span class="hint">up to 16 characters, letters, digits, hyphen, slash</span></label>
+          <div class="inp"><input type="text" id="inv-number" maxlength="16" required></div>
+        </div>
+        <div class="field">
+          <label for="inv-date">Invoice date</label>
+          <div class="inp"><input type="date" id="inv-date" required></div>
+        </div>
+        <div class="field">
+          <label for="inv-prefix">Suggest the next number <span class="hint">from a series you already use</span></label>
+          <div class="row-inline">
+            <div class="inp"><input type="text" id="inv-prefix" placeholder="SE/2026-27/"></div>
+            <button class="btn ghost" type="button" id="suggest">Suggest</button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub">The client</h3>
+      <div class="row3">
+        <div class="field">
+          <label for="cl-name">Registered name</label>
+          <div class="inp"><input type="text" id="cl-name" required></div>
+        </div>
+        <div class="field">
+          <label for="cl-gstin">GSTIN <span class="hint">leave blank if they are not registered</span></label>
+          <div class="inp"><input type="text" id="cl-gstin" maxlength="15" placeholder="29AABCU9603R1ZX"></div>
+        </div>
+        <div class="field">
+          <label for="cl-state">Their state <span class="hint">must match the GSTIN's first two digits</span></label>
+          <select id="cl-state"></select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="cl-addr1">Address</label>
+          <div class="inp"><input type="text" id="cl-addr1"></div>
+        </div>
+        <div class="field">
+          <label for="cl-city">Town or city</label>
+          <div class="inp"><input type="text" id="cl-city"></div>
+        </div>
+        <div class="field">
+          <label for="cl-pin">PIN code</label>
+          <div class="inp"><input type="text" id="cl-pin" maxlength="6"></div>
+        </div>
+      </div>
+
+      <h3 class="sub">Place of supply</h3>
+      <p class="hint">This is the decision a field-service firm gets wrong most often. Work done to a building, plant or fittings is a service in relation to an immovable property and the place of supply is <em>where the property is</em>, which can be a different state from the one on the client's GSTIN. A machine brought back to your workshop is not.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="inv-basis">How the place of supply was decided</label>
+          <select id="inv-basis" required></select>
+          <p class="basisline" id="basis-rule"></p>
+        </div>
+        <div class="field">
+          <label for="inv-pos">Place of supply</label>
+          <select id="inv-pos" required></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="inv-site">Site address <span class="hint">printed on the invoice; not used in any calculation</span></label>
+        <div class="inp"><input type="text" id="inv-site"></div>
+      </div>
+
+      <h3 class="sub">Lines</h3>
+      <p class="hint">The SAC and the rate come from your service catalogue. A service the catalogue does not hold is refused: this tool will not supply a code.</p>
+      <div class="tablewrap">
+        <table class="grid" id="line-table">
+          <thead><tr>
+            <th>Service</th><th>Description</th><th>Unit</th>
+            <th class="num">Quantity</th><th class="num">Rate ₹</th><th class="num">Discount ₹</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="add-line">Add a line</button>
+      </div>
+
+      <div class="field">
+        <label for="inv-notes">Notes on the invoice</label>
+        <div class="inp"><input type="text" id="inv-notes"></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn" type="submit">Save the invoice</button>
+        <button class="btn ghost" type="button" id="new-invoice">Start a fresh one</button>
+      </div>
+    </form>
+
+    <div id="costed" hidden>
+      <h3 class="sub">What this invoice comes to</h3>
+      <div id="verdict"></div>
+      <div class="tablewrap">
+        <table class="grid" id="costed-table">
+          <thead><tr>
+            <th>Service</th><th>SAC</th><th class="num">Qty</th><th class="num">Rate</th>
+            <th class="num">Taxable ₹</th><th class="num">GST %</th><th class="num">CGST ₹</th>
+            <th class="num" id="statehalf-head">SGST ₹</th><th class="num">IGST ₹</th><th class="num">Line ₹</th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+      <p class="note" id="rounding-note"></p>
+      <p class="words" id="amount-words"></p>
+
+      <h3 class="sub">Does it need an IRN?</h3>
+      <div id="einvoice"></div>
+
+      <h3 class="sub">Findings</h3>
+      <div id="findings"></div>
+
+      <h3 class="sub">The e-invoice payload</h3>
+      <p class="note" id="notice-payload"></p>
+      <div id="payload-state"></div>
+      <div class="btnrow">
+        <button class="btn" type="button" id="prepare">Prepare the payload</button>
+        <a class="btn ghost" id="download-payload" href="#" download>Download the file</a>
+      </div>
+      <details id="payload-details">
+        <summary>Look at the payload</summary>
+        <pre id="payload-text"></pre>
+      </details>
+
+      <h3 class="sub">Step 2 — you upload it</h3>
+      <p class="hint">Upload the file through your own GSP, your ERP or the portal's offline utility. This tool cannot do it: it holds no credentials and makes no outbound connection. When you have done it, record that here. Nothing marks itself uploaded.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="up-date">The day you uploaded it</label>
+          <div class="inp"><input type="date" id="up-date"></div>
+        </div>
+        <div class="field">
+          <label for="up-channel">How you uploaded it</label>
+          <div class="inp"><input type="text" id="up-channel" placeholder="our GSP · our ERP · the portal's offline utility"></div>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn" type="button" id="mark-uploaded">I have uploaded it</button>
+        </div>
+      </div>
+
+      <h3 class="sub">Step 3 — record what the portal returned</h3>
+      <p class="hint">Paste the IRN, the acknowledgement and the signed QR code exactly as the portal gave them. This tool stores them; it cannot and does not produce any of them, and it does not check the portal's signature.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="pr-irn">IRN <span class="hint">64 hexadecimal characters, from the portal</span></label>
+          <div class="inp"><input type="text" id="pr-irn" maxlength="64" spellcheck="false"></div>
+        </div>
+        <div class="field">
+          <label for="pr-ack">Acknowledgement number</label>
+          <div class="inp"><input type="text" id="pr-ack"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pr-ackdate">Acknowledgement date <span class="hint">as the portal wrote it</span></label>
+          <div class="inp"><input type="text" id="pr-ackdate"></div>
+        </div>
+        <div class="field">
+          <label for="pr-channel">Where the reply came from</label>
+          <div class="inp"><input type="text" id="pr-channel"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pr-qr">Signed QR code <span class="hint">the whole string</span></label>
+        <textarea id="pr-qr" rows="4" spellcheck="false"></textarea>
+      </div>
+      <div class="btnrow">
+        <button class="btn" type="button" id="record-reply">Record the portal's reply</button>
+      </div>
+      <div id="portal-record"></div>
+    </div>
+  </section>
+
+  <!-- ───────── catalogue ───────── -->
+  <section class="card panel" id="panel-catalogue" hidden>
+    <h2>Your service catalogue</h2>
+    <p class="hint" id="notice-sac"></p>
+
+    <h3 class="sub">Where field-service work is generally looked for</h3>
+    <p class="hint">These are chapter headings, offered as a place to start your own research. No rate is attached to either and selecting one populates nothing.</p>
+    <div id="headings"></div>
+
+    <h3 class="sub">The services you bill</h3>
+    <div class="tablewrap">
+      <table class="grid" id="service-table">
+        <thead><tr>
+          <th>Your name for the work</th><th>SAC</th><th class="num">GST %</th>
+          <th>Checked against</th><th>From</th><th>Confirmed</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="services-empty" hidden>The catalogue is empty, which is how it ships. Add the services you bill.</p>
+
+    <form id="service-form" autocomplete="off">
+      <h3 class="sub">Add or change a service</h3>
+      <div class="row3">
+        <div class="field">
+          <label for="sv-key">Your name for the work</label>
+          <div class="inp"><input type="text" id="sv-key" required placeholder="AMC quarterly visit"></div>
+        </div>
+        <div class="field">
+          <label for="sv-sac">SAC you have checked <span class="hint">4, 5 or 6 digits, opening 99</span></label>
+          <div class="inp"><input type="text" id="sv-sac" required maxlength="6" placeholder="998719"></div>
+        </div>
+        <div class="field">
+          <label for="sv-rate">GST rate you have checked <span class="hint">per cent</span></label>
+          <div class="inp"><input type="text" id="sv-rate" required placeholder="18"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="sv-source">The notification or advice you checked it against</label>
+          <div class="inp"><input type="text" id="sv-source"></div>
+        </div>
+        <div class="field">
+          <label for="sv-from">Applies from</label>
+          <div class="inp"><input type="date" id="sv-from"></div>
+        </div>
+        <div class="field">
+          <label for="sv-confirmed">Confirmed <span class="hint">needs a source</span></label>
+          <select id="sv-confirmed">
+            <option value="no" selected>No — leave invoices as drafts</option>
+            <option value="yes">Yes — I have checked this row</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="sv-note">Note</label>
+        <div class="inp"><input type="text" id="sv-note"></div>
+      </div>
+      <div class="btnrow"><button class="btn" type="submit">Save the service</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── GSTR-1 ───────── -->
+  <section class="card panel" id="panel-gstr1" hidden>
+    <h2>GSTR-1 working file</h2>
+    <p class="note" id="notice-gstr1"></p>
+    <div class="row2">
+      <div class="field">
+        <label for="g1-period">Month</label>
+        <div class="inp"><input type="month" id="g1-period"></div>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btnrow">
+          <button class="btn" type="button" id="build-gstr1">Build it</button>
+          <a class="btn ghost" id="download-gstr1" href="#" download>Download the file</a>
+        </div>
+      </div>
+    </div>
+    <div id="gstr1-out"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+
+    <form id="supplier-form" autocomplete="off">
+      <h3 class="sub">Your business</h3>
+      <div class="row3">
+        <div class="field">
+          <label for="sp-name">Registered name</label>
+          <div class="inp"><input type="text" id="sp-name" required></div>
+        </div>
+        <div class="field">
+          <label for="sp-gstin">Your GSTIN</label>
+          <div class="inp"><input type="text" id="sp-gstin" maxlength="15" required></div>
+        </div>
+        <div class="field">
+          <label for="sp-state">Your state <span class="hint">the two digits your GSTIN opens with</span></label>
+          <select id="sp-state"></select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="sp-addr1">Address</label>
+          <div class="inp"><input type="text" id="sp-addr1"></div>
+        </div>
+        <div class="field">
+          <label for="sp-city">Town or city</label>
+          <div class="inp"><input type="text" id="sp-city"></div>
+        </div>
+        <div class="field">
+          <label for="sp-pin">PIN code</label>
+          <div class="inp"><input type="text" id="sp-pin" maxlength="6"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="sp-phone">Telephone</label>
+          <div class="inp"><input type="text" id="sp-phone"></div>
+        </div>
+        <div class="field">
+          <label for="sp-email">Email</label>
+          <div class="inp"><input type="text" id="sp-email"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn" type="submit">Save my business</button></div>
+    </form>
+
+    <form id="params-form" autocomplete="off">
+      <h3 class="sub">The e-invoicing turnover threshold</h3>
+      <p class="hint">This tool ships with no figure. The class of registered persons that has to use the portal has been widened by notification more than once, so a figure built into the binary would be out of date. Until the threshold and your own turnover are entered, the tool reports that it <em>cannot decide</em> whether an invoice needs an IRN — which is the honest answer — and every invoice stays a draft.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="th-value">Threshold <span class="hint">rupees</span></label>
+          <div class="inp"><span class="pre">₹</span><input type="text" id="th-value" placeholder="50000000"></div>
+        </div>
+        <div class="field">
+          <label for="th-source">The notification it comes from</label>
+          <div class="inp"><input type="text" id="th-source"></div>
+        </div>
+        <div class="field">
+          <label for="th-from">Takes effect from</label>
+          <div class="inp"><input type="date" id="th-from"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="th-confirmed">Have you checked it against the current notification?</label>
+        <select id="th-confirmed">
+          <option value="no" selected>No — keep stamping invoices DRAFT</option>
+          <option value="yes">Yes — I have checked this figure</option>
+        </select>
+      </div>
+
+      <h3 class="sub">Your own aggregate turnover</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="to-value">Highest aggregate turnover <span class="hint">in any financial year since e-invoicing began</span></label>
+          <div class="inp"><span class="pre">₹</span><input type="text" id="to-value" placeholder="82000000"></div>
+        </div>
+        <div class="field">
+          <label for="to-basis">Which year and which figure</label>
+          <div class="inp"><input type="text" id="to-basis" placeholder="FY 2024-25, aggregate turnover per the annual return"></div>
+        </div>
+      </div>
+
+      <h3 class="sub">The portal reporting window <span class="hint">optional</span></h3>
+      <div class="row3">
+        <div class="field">
+          <label for="rw-value">Days after the invoice date</label>
+          <div class="inp"><input type="text" id="rw-value" placeholder="leave blank for no check"></div>
+        </div>
+        <div class="field">
+          <label for="rw-source">The advisory it comes from</label>
+          <div class="inp"><input type="text" id="rw-source"></div>
+        </div>
+        <div class="field">
+          <label for="rw-confirmed">Checked?</label>
+          <select id="rw-confirmed">
+            <option value="no" selected>No</option>
+            <option value="yes">Yes — I have checked this figure</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="rw-from">Takes effect from</label>
+        <div class="inp"><input type="date" id="rw-from"></div>
+      </div>
+      <div class="btnrow"><button class="btn" type="submit">Save the figures</button></div>
+    </form>
+
+    <h3 class="sub">The state-code table</h3>
+    <p class="hint">Reference data, not law this tool has verified. Every seeded row ships unverified. The intra-state or inter-state decision compares the two codes and does not depend on this table; what the table decides is whether the state half of an intra-state supply is labelled SGST or UTGST. Correct any row.</p>
+    <form id="state-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="st-code">Code</label>
+          <div class="inp"><input type="text" id="st-code" maxlength="2" required placeholder="29"></div>
+        </div>
+        <div class="field">
+          <label for="st-name">Name</label>
+          <div class="inp"><input type="text" id="st-name" required></div>
+        </div>
+        <div class="field">
+          <label for="st-levy">The state half is</label>
+          <select id="st-levy">
+            <option value="sgst" selected>SGST</option>
+            <option value="utgst">UTGST</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="st-verified">Checked against the published list?</label>
+          <select id="st-verified">
+            <option value="no" selected>No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="st-note">Note</label>
+          <div class="inp"><input type="text" id="st-note"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn" type="submit">Save the row</button></div>
+    </form>
+    <div class="tablewrap">
+      <table class="grid" id="state-table">
+        <thead><tr><th>Code</th><th>State or union territory</th><th>State half</th><th>Checked</th><th>Note</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="note">Everything is in one JSON file on this machine, written readable by its owner and nobody else: <code id="data-file-2"></code>. It holds your clients' GSTINs, your invoices and the IRNs the portal issued. Anybody who can read that file, or a backup of it, can read all of that. This tool makes no outbound network connection of any kind.</p>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> — free, open-source tools for micro and small businesses. A billing aid, not tax advice.</p>
+    </div>
+  </footer>
+
+</main>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

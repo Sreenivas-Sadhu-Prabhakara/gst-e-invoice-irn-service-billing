@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>GST E-Invoice Service Billing · Open MSME</title>
+<meta name="description" content="A free, single-binary GST billing tool for Indian B2B field service — electrical, plumbing, HVAC and AMC. Works CGST/SGST or IGST out from the place of supply, prepares the e-invoice payload for you to upload yourself, and records the IRN and signed QR the portal returns. It never creates an IRN: only the Invoice Registration Portal can.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> GST E-Invoice Service Billing <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · India · B2B maintenance, repair and AMC</p>
+    <h1>GST billing for B2B field service, with the e-invoice payload prepared and the portal's IRN recorded</h1>
+    <p class="lede">An electrical or plumbing firm billing a registered business gets two things wrong often enough to cost the client money: the SAC on the line, and whether the invoice carries CGST and SGST or IGST. This tool fixes the second with real arithmetic, makes the first the operator's own decision rather than a guess, and does the honest half of e-invoicing — it prepares the payload for you to upload, and records what the portal gives back.</p>
+    <div class="who">
+      <span class="pill">Electrical, plumbing, HVAC and AMC contractors billing registered businesses</span>
+      <span class="pill reg">Section 12(2) &amp; 12(3) IGST Act · Rule 46 &amp; Rule 48(4) CGST Rules</span>
+      <span class="pill">One binary · runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>The one thing to be clear about first</h2>
+    <p><strong>This tool does not create an IRN and does not sign a QR code.</strong> An Invoice Reference Number is issued by the government Invoice Registration Portal, and the e-invoice QR code is signed by the portal with the portal's own key. Neither can be produced anywhere else. This tool holds no GSP credentials, contains no signing code, and makes <strong>no outbound network connection of any kind</strong>.</p>
+    <p>That is not a limitation worked around; it is the design. A locally generated IRN would be a fake, and a business-to-business invoice carrying a fake IRN costs the recipient the input tax credit the whole mechanism exists to give them, while exposing the issuer. So the tool does the two halves that can honestly be done on a laptop:</p>
+    <ul>
+      <li><strong>It prepares</strong> the e-invoice payload, as a file you upload yourself through your own GSP, your ERP or the portal's offline utility.</li>
+      <li><strong>It records</strong> the IRN, the acknowledgement and the signed QR code the portal returns, when you bring them back.</li>
+    </ul>
+    <p>An invoice moves through four stages — <code>draft</code>, <code>payload prepared</code>, <code>marked uploaded by you</code>, <code>IRN recorded</code> — and <strong>nothing moves it forward by itself</strong>. "Marked uploaded" is your word about something you did elsewhere, and the tool says so wherever it shows the stage. The IRN field cannot even be typed into until you have marked the upload, because an IRN that came back from a portal nobody uploaded to did not come back from a portal. Once an IRN is on the record the invoice is locked: a correction is a fresh document that references it, never an edit.</p>
+    <p>There is a test in the repository, <code>nomint_test.go</code>, that fails the build if any source file in the project imports <code>crypto/sha256</code> or anything else an IRN or a signature could be made with, if any function is named as though it mints one, or if anything the tool produces — payload, GSTR-1 export, register file, API response — contains a 64-character hexadecimal run before an operator has pasted one in.</p>
+
+    <h2>What it does</h2>
+
+    <p><strong>It decides CGST and SGST against IGST properly.</strong> This is the part a spreadsheet gets wrong. The question is not where the client is; it is where the <em>place of supply</em> is. For work done to a building, to plant, or to fittings — which is most field service — the place of supply is <strong>where the property is</strong>, under <strong>section 12(3) of the IGST Act</strong>. A Bengaluru contractor servicing a Bengaluru-registered client's Hyderabad unit is making an <em>inter-state</em> supply and must charge IGST, even though both GSTINs open with 29. Get that wrong and the client cannot take the credit. For work on a machine brought back to your workshop the general rule applies instead — the recipient's location for a registered client, <strong>section 12(2)(a)</strong>, the address on record for an unregistered one, <strong>section 12(2)(b)</strong>.</p>
+    <p>You tell the tool which basis applies; it tells you what follows, shows the two state codes it compared, names the provision, and refuses to proceed when the basis you chose and the place of supply you entered contradict each other. It never picks one silently.</p>
+
+    <p><strong>It gets the money right.</strong> Every amount is a whole number of paise from the moment it is typed to the moment it is printed — no amount in this tool has ever been a binary float. Tax is computed <strong>per line</strong>, rounded <strong>half away from zero to the paise</strong>, with <strong>each of CGST and SGST rounded separately from half the rate</strong>. That means CGST plus SGST on a line can be one paise different from IGST on the same value, which is correct: each is a separate levy and rounds on its own. Invoice totals are the exact sums of the line figures, never a figure computed afresh on the total, and a test asserts the lines reconcile to the total on both the intra-state and the inter-state path.</p>
+
+    <p><strong>It will not supply a SAC code.</strong> The catalogue entry for this tool promised codes "pre-loaded". It ships <strong>empty</strong> instead, and that is the most important decision in the build. A wrong SAC is the problem this tool exists to help with; a tool that guessed one would be the cause of it. The six-digit sub-code that applies to a given job, and the rate that goes with it, depend on what the service actually is and on notifications that have been amended more than once. The headings <strong>9987</strong> (maintenance, repair and installation services) and <strong>9954</strong> (construction services) are shown as a place to start your own research, with no rate attached to either and no mapping to any service. You enter each kind of work you bill with the code and rate you or your accountant have checked, the notification you checked them against, and the date it applies from. A line naming a service the catalogue does not hold reports <strong>"no SAC mapped"</strong> and the invoice will not cost at all — it never falls back to a default.</p>
+
+    <p><strong>It will not guess the e-invoicing threshold either.</strong> The turnover above which e-invoicing applies has been lowered by notification more than once since the mechanism began. A figure built into a binary compiled today is a figure that will be wrong. So the tool ships with <em>no figure</em>, and the applicability check reports that it <strong>cannot decide</strong> — which is the honest answer — until you enter the current threshold and your own aggregate turnover. The verdict then always shows the threshold it compared against, where you got it, the date it takes effect, and whether you have confirmed it. There is no bare yes or no anywhere, and nothing here says you are compliant: it says what the tool compared and what it found.</p>
+
+    <p><strong>The unconfirmed state blocks, it does not warn.</strong> An unconfirmed threshold or an unconfirmed catalogue row leaves the invoice a <code>draft</code>, and a draft invoice <em>cannot have a payload prepared at all</em>. That is what makes the caveat real rather than small print.</p>
+
+    <p><strong>It checks the reply against the invoice.</strong> When you paste the portal's reply, the tool decodes the signed QR code and compares the IRN, the two GSTINs, the document number, the document date and the total with the invoice you are filing it against — which catches the real mistake here, a genuine IRN recorded against the wrong invoice. It is explicit about its limits every single time: it <strong>decodes</strong> the QR, it does <strong>not verify the portal's signature</strong>, it holds no portal key, and a reply that reads correctly has not been shown to be genuine. A reply that decodes but carries none of the fields it knows reports that <em>nothing</em> was checked — not that everything agreed.</p>
+
+    <p><strong>It exports a GSTR-1 working file.</strong> The B2B section for a month, grouped by client and rolled up by rate, with the roll-up summing the line figures exactly. Invoices that needed an IRN on the tool's own check and have none recorded are flagged as blocking. Invoices to unregistered recipients are left out and named, because they belong in the B2C sections this tool does not produce. An empty month produces an empty export <em>and</em> says so: an empty export is not a filed nil return and does not mean there is nothing to file.</p>
+
+    <h2>Two layouts this tool wrote itself, and says so</h2>
+    <p>The e-invoice payload and the GSTR-1 export both follow published schemas. This tool cannot fetch either schema and cannot verify it, so both are <strong>this tool's own working layout</strong>, each defined in exactly one file (<code>internal/billing/payload.go</code> and <code>internal/billing/gstr1.go</code>), and the interface says so on the screen where each one appears, not only in a README. <strong>Check the payload against the schema your portal or GSP is on before you upload it, and the export against the schema your offline utility is on before you file.</strong> Neither is a filed return and this tool files nothing.</p>
+
+    <h2>Who it's for</h2>
+    <p>GST-registered <strong>electrical, plumbing, HVAC, lift, generator, fire-system and general AMC contractors in India</strong> who do maintenance and repair work for business clients. The firms where the person raising the invoice is also the person who was on the roof that morning, whose clients' accounts departments push back on the SAC and on a missing IRN, and whose billing package handles neither the place-of-supply rule for site work nor the e-invoice payload.</p>
+    <p>It suits a firm with two or three vans and a few dozen AMC clients. It is not an ERP and does not try to be one.</p>
+
+    <h2>The rules it implements</h2>
+
+    <h3>Place of supply</h3>
+    <p><strong>Section 12(3) of the IGST Act</strong> puts the place of supply of services <em>in relation to an immovable property</em> — and services ancillary to them — at the location of the property. Maintenance, repair and installation work carried out at a client's premises sits here, and this is the provision that makes the tax follow the site rather than the client's registration.</p>
+    <p><strong>Section 12(2)</strong> is the general rule otherwise: the recipient's location where they are registered, the address on record where they are not. The tool offers all three bases, shows the provision beside whichever you pick, and refuses a place of supply that contradicts it.</p>
+    <p>Whether the supply is intra-state or inter-state is then a comparison of two two-digit state codes and nothing more. That comparison does not depend on the tool's state table, which is why a code the table does not hold still produces a decision. What the table <em>is</em> load-bearing for is whether the state half of an intra-state supply is called <strong>SGST</strong> or <strong>UTGST</strong> — union territories with their own legislature levy SGST, the rest levy UTGST — and that flag is editable on every row, seeded unverified, for exactly that reason.</p>
+
+    <h3>The invoice itself</h3>
+    <p><strong>Rule 46 of the CGST Rules</strong> requires a consecutive serial number of not more than sixteen characters, of letters, digits, hyphen or slash, unique for a financial year, and the description of the service on the invoice. The tool enforces the shape, enforces uniqueness within the financial year, and flags a line with no description. It <em>suggests</em> the next number in a series you already use but does not allocate one: a number handed out and not used is a gap in a consecutive series.</p>
+
+    <h3>E-invoicing</h3>
+    <p><strong>Rule 48(4) of the CGST Rules</strong> requires an invoice for a supply to a registered person to be prepared through the Invoice Registration Portal, for a class of registered persons notified by the Government — a class that has been widened by notification several times. <strong>Rule 48(5)</strong> is the consequence: an invoice that should have gone through the portal and did not is not treated as an invoice. The tool runs the registration test first, then the turnover test against <em>your</em> figure, and reports which one settled it.</p>
+    <p>A reporting time limit applies to some taxpayers. The tool does not assume it applies to you: leave the window blank and it says nothing about it; enter one and it warns when an invoice is older than it.</p>
+
+    <h3>What it does not check</h3>
+    <p>It checks the <strong>shape</strong> of a GSTIN — fifteen characters, two digits of state code, a ten-character PAN, an entity character, a Z and a check character — and the shape of an IRN, 64 hexadecimal characters. It does <strong>not</strong> verify the GSTIN check digit, does not tell you a registration is live, and cannot tell you an IRN is genuine. A typed GSTIN can be perfectly well-formed and belong to nobody.</p>
+
+    <h2>A worked example</h2>
+    <p>Surya Electricals, registered in Karnataka (29), bills Nandi Foods — also registered in Karnataka (29) — for a quarterly AMC visit at their Peenya plant.</p>
+    <pre>Basis            work done to an immovable property   (s. 12(3) IGST Act)
+Place of supply  29  (the plant is in Bengaluru)
+Supplier state   29
+→ intra-state, so CGST + SGST
+
+Line 1  AMC quarterly visit   SAC 998719   1.000 NOS @ 12,000.00   18%
+        taxable 12,000.00   CGST 1,080.00   SGST 1,080.00   line 14,160.00
+Line 2  Emergency call-out    SAC 998719   2.500 HUR @    900.00   18%
+        taxable  2,250.00   CGST   202.50   SGST   202.50   line  2,655.00
+
+Invoice taxable 14,250.00   CGST 1,282.50   SGST 1,282.50   total 16,815.00
+Sixteen Thousand Eight Hundred and Fifteen Rupees Only</pre>
+    <p>Now the same two lines, but the visit was to Nandi Foods' Hyderabad unit. Nothing about the client changes — they are still registered in Karnataka — but the place of supply becomes 36, the supply becomes inter-state, and the whole 2,565.00 goes on one line as IGST instead of being split. The tool says why: <em>"The place of supply (Telangana (36)) is not your state (Karnataka (29)), so the supply is inter-state and carries IGST."</em> A firm that had billed CGST and SGST there would have handed its client a credit they cannot take.</p>
+    <p>Note the rounding. The 2.500 hours at 900.00 is 2,250.00, and 18% of that is 405.00 exactly, so each half is 202.50. On a line that does not divide so kindly — 100.05 at 18% — CGST and SGST come out at 9.00 each while IGST on the same value would be 18.01. Each half rounds on its own; that is the rule the tool states and tests.</p>
+
+    <h2>The three sibling tools</h2>
+    <p>Three other Open MSME tools touch the same ground from different sides. Each stays in its own lane:</p>
+    <ul>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/freight-e-invoice-irn-maker-gta/">Freight E-Invoice IRN Maker (GTA)</a> — the same prepare-and-record approach for <strong>goods transport</strong>: SAC 9965/9967, the GTA reverse charge, and a PDF with the QR. If you move goods rather than maintain plant, that is the tool.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/offline-hsn-sac-gst-rate-finder/">Offline HSN/SAC + GST-rate finder</a> — for <strong>researching</strong> a code before you enter it here. It is a browser-side lookup over a starter list with misclassification warnings; use it to decide, then type the result into your own catalogue in this tool, with the notification you checked it against.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/eopt-compliant-sales-invoice-generator/">EOPT-Compliant Sales Invoice Generator (PH)</a> — the Philippine equivalent problem: a sales invoice with every field the National Internal Revenue Code requires after the Ease of Paying Taxes Act, and serial numbers handed out in order.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o gst-e-invoice-irn-service-billing .
+./gst-e-invoice-irn-service-billing
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./gst-e-invoice-irn-service-billing -addr 127.0.0.1:20328 -data ~/invoices.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start under <strong>Settings</strong>: your own name, GSTIN and state, then the e-invoicing threshold and your aggregate turnover. Then build your <strong>service catalogue</strong> — the kinds of work you bill, each with the SAC and rate you have checked. Only then raise an invoice. The tool shows you exactly what is still missing on every screen until it is done.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your business details, your service catalogue, your statutory figures, your invoices, your clients' names and GSTINs, and the IRNs the portal issued. It is written with <strong>owner-only permissions</strong> and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file.</p>
+    <p><strong>Anyone who can read that file, or a backup of it, can read all of it.</strong> There is no encryption and no password: it is a file on your machine, protected by your machine. Downloaded file names carry the invoice number and nothing else — no GSTIN and no client name.</p>
+    <p>Nothing leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to the portal or to any GSP.</p>
+
+    <h2>Scope — what it is not</h2>
+    <ul>
+      <li><strong>It does not call the portal.</strong> You upload, you bring the reply back. Most firms already hold GSP credentials somewhere; a small local tool holding them would be a liability rather than a convenience.</li>
+      <li><strong>Domestic B2B forward charge only.</strong> No exports, no SEZ supplies, no deemed exports, no reverse charge, no B2C dynamic QR, no e-way bills, no credit or debit note documents of their own — a correction is a fresh invoice that references the original.</li>
+      <li><strong>It prints no invoice.</strong> It produces the figures, the payload and the export; the paper your clients get comes from whatever you already print with.</li>
+      <li><strong>It does not cancel an IRN.</strong> Cancellation happens on the portal inside the portal's own window.</li>
+      <li><strong>It is not tax advice.</strong> Every figure in it is a figure you entered, and every verdict says so.</li>
+    </ul>
+
+    <p class="repo">Source, tests and MIT licence: <a href="https://github.com/Sreenivas-Sadhu-Prabhakara/gst-e-invoice-irn-service-billing">github.com/Sreenivas-Sadhu-Prabhakara/gst-e-invoice-irn-service-billing</a></p>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> — free, open-source tools for micro and small businesses in India and the Philippines. MIT licensed. A billing aid, not tax advice.</p>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
