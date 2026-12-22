@@ -137,3 +137,15 @@ pre { max-width: 100%; }
 .pill.reg { color: var(--tool-text); }
 .result-primary .v { color: var(--tool-text); }
 .wave-card .repo, .brand .tag { color: var(--tool-text); }
+
+/* Links inside running text are underlined: colour alone does not mark a link (WCAG 1.4.1). */
+p a, li a, dd a, td a, .note a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The data-file path in an app's top bar can be long: clip it, do not push the page sideways on a phone. */
+.topbar .wrap > .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Same reason in light mode: a mid-tone accent on a tinted pill falls just under AA contrast. */
+:root { --tool-text: color-mix(in srgb, var(--tool) 82%, black); }
+
+/* The top bar stays on one line on a phone: the small tag gives way, names and links do not wrap. */
+@media (max-width: 480px) { .topbar .tag { display: none; } .topbar .brand, .topbar a.home, .themer { white-space: nowrap; } }

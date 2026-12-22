@@ -62,7 +62,7 @@
     <h2>Invoice register</h2>
     <div class="counts" id="counts"></div>
     <div id="willnotcost"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="grid" id="invoice-table">
         <thead><tr>
           <th>Number</th><th>Date</th><th>Client</th><th>POS</th><th>Levy</th>
@@ -148,7 +148,7 @@
 
       <h3 class="sub">Lines</h3>
       <p class="hint">The SAC and the rate come from your service catalogue. A service the catalogue does not hold is refused: this tool will not supply a code.</p>
-      <div class="tablewrap">
+      <div tabindex="0" class="tablewrap">
         <table class="grid" id="line-table">
           <thead><tr>
             <th>Service</th><th>Description</th><th>Unit</th>
@@ -175,7 +175,7 @@
     <div id="costed" hidden>
       <h3 class="sub">What this invoice comes to</h3>
       <div id="verdict"></div>
-      <div class="tablewrap">
+      <div tabindex="0" class="tablewrap">
         <table class="grid" id="costed-table">
           <thead><tr>
             <th>Service</th><th>SAC</th><th class="num">Qty</th><th class="num">Rate</th>
@@ -204,7 +204,7 @@
       </div>
       <details id="payload-details">
         <summary>Look at the payload</summary>
-        <pre id="payload-text"></pre>
+        <pre tabindex="0" id="payload-text"></pre>
       </details>
 
       <h3 class="sub">Step 2 — you upload it</h3>
@@ -267,7 +267,7 @@
     <div id="headings"></div>
 
     <h3 class="sub">The services you bill</h3>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="grid" id="service-table">
         <thead><tr>
           <th>Your name for the work</th><th>SAC</th><th class="num">GST %</th>
@@ -483,7 +483,7 @@
       </div>
       <div class="btnrow"><button class="btn" type="submit">Save the row</button></div>
     </form>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="grid" id="state-table">
         <thead><tr><th>Code</th><th>State or union territory</th><th>State half</th><th>Checked</th><th>Note</th></tr></thead>
         <tbody></tbody>
@@ -503,5 +503,6 @@
 </main>
 
 <script src="assets/app.js"></script>
+<script src="assets/ui.js"></script>
 </body>
 </html>
