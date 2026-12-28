@@ -84,6 +84,7 @@ place-of-supply rule for site work nor the e-invoice payload. It is not an ERP.
 | Rule 48(4) CGST Rules, with the notifications under it | E-invoicing applies to a supply to a registered person for a notified class of registered persons; the tool runs the registration test, then the turnover test | **threshold: yours, shipped unset** |
 | Rule 48(5) CGST Rules | An invoice that should have gone through the portal and did not is flagged as blocking in the GSTR-1 export | — |
 | Portal reporting time limit | Warns when an invoice is older than the window — only if you have entered one | **window: yours, optional** |
+| FORM GST INV-01 schema version — [Notification 05/2026-Central Tax, para 67](https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf) (checked 22 December 2026) | The payload's `Version` field follows the **invoice date**: `1.1` for documents dated up to 31 December 2026, `1.2` from 1 January 2027. No portal notice was found on whether 1.1 is still accepted after that date; if the portal refuses a file, check the IRP release notes | **1.1 / 1.2, dated table in `internal/billing/payload.go`** |
 
 **Every statutory figure is yours.** They live in one file, `internal/billing/params.go`, each with
 the source you entered and the date it takes effect, and each shown as unconfirmed in the interface
@@ -164,7 +165,10 @@ tool binds to loopback and makes **no outbound network call of any kind**.
   the shape only. A well-formed GSTIN can belong to nobody.
 - **Domestic B2B forward charge only.** No exports, SEZ supplies, deemed exports, reverse charge,
   B2C dynamic QR, e-way bills, or credit/debit note document types. A correction is a fresh invoice
-  referencing the original.
+  referencing the original. **From 1 January 2027 self-invoices on reverse-charge purchases from
+  unregistered persons (`RCMDOM`) and on imports of services (`RCMIMP`) also need an IRN** for
+  businesses already in the e-invoice net (Notifications 04/2026-CT and 05/2026-CT). This tool does
+  not prepare those.
 - **It prints no invoice.** It produces the figures, the payload and the export.
 - **It does not cancel an IRN.** That happens on the portal, inside the portal's own window.
 - **The state-code table is seeded unverified** and is the operator's to correct. The intra/inter

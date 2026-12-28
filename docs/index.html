@@ -66,6 +66,7 @@
 
     <h2>Two layouts this tool wrote itself, and says so</h2>
     <p>The e-invoice payload and the GSTR-1 export both follow published schemas. This tool cannot fetch either schema and cannot verify it, so both are <strong>this tool's own working layout</strong>, each defined in exactly one file (<code>internal/billing/payload.go</code> and <code>internal/billing/gstr1.go</code>), and the interface says so on the screen where each one appears, not only in a README. <strong>Check the payload against the schema your portal or GSP is on before you upload it, and the export against the schema your offline utility is on before you file.</strong> Neither is a filed return and this tool files nothing.</p>
+    <p><strong>Schema version.</strong> The payload's <code>Version</code> field follows the invoice date: <code>1.1</code> for documents dated up to 31 December 2026, <code>1.2</code> from 1 January 2027, when FORM GST INV-01 becomes schema version 1.2 (<a href="https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf">Notification 05/2026-Central Tax, para 67</a>). No portal notice was found on whether 1.1 is still accepted after that date: if the portal refuses a file, check the Invoice Registration Portal's release notes.</p>
 
     <h2>Who it's for</h2>
     <p>GST-registered <strong>electrical, plumbing, HVAC, lift, generator, fire-system and general AMC contractors in India</strong> who do maintenance and repair work for business clients. The firms where the person raising the invoice is also the person who was on the roof that morning, whose clients' accounts departments push back on the SAC and on a missing IRN, and whose billing package handles neither the place-of-supply rule for site work nor the e-invoice payload.</p>
@@ -138,7 +139,7 @@ go test ./...</pre>
     <h2>Scope — what it is not</h2>
     <ul>
       <li><strong>It does not call the portal.</strong> You upload, you bring the reply back. Most firms already hold GSP credentials somewhere; a small local tool holding them would be a liability rather than a convenience.</li>
-      <li><strong>Domestic B2B forward charge only.</strong> No exports, no SEZ supplies, no deemed exports, no reverse charge, no B2C dynamic QR, no e-way bills, no credit or debit note documents of their own — a correction is a fresh invoice that references the original.</li>
+      <li><strong>Domestic B2B forward charge only.</strong> No exports, no SEZ supplies, no deemed exports, no reverse charge, no B2C dynamic QR, no e-way bills, no credit or debit note documents of their own — a correction is a fresh invoice that references the original. From 1 January 2027 reverse-charge self-invoices (<code>RCMDOM</code>, <code>RCMIMP</code>) also need an IRN for businesses in the e-invoice net; this tool does not prepare them.</li>
       <li><strong>It prints no invoice.</strong> It produces the figures, the payload and the export; the paper your clients get comes from whatever you already print with.</li>
       <li><strong>It does not cancel an IRN.</strong> Cancellation happens on the portal inside the portal's own window.</li>
       <li><strong>It is not tax advice.</strong> Every figure in it is a figure you entered, and every verdict says so.</li>

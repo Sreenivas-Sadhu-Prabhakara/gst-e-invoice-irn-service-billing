@@ -190,6 +190,7 @@ type invoiceResponse struct {
 	Costed     *billing.Costed `json:"costed"`
 	Payload    string          `json:"payload,omitempty"`
 	PayloadErr string          `json:"payloadError,omitempty"`
+	SchemaNote string          `json:"schemaNote,omitempty"`
 	Notices    noticeBlock     `json:"notices"`
 }
 
@@ -228,6 +229,7 @@ func (s *Server) handleGetInvoice(w http.ResponseWriter, r *http.Request) {
 			out.PayloadErr = err.Error()
 		} else {
 			out.Payload = string(raw)
+			out.SchemaNote = billing.SchemaNote(inv.Date)
 		}
 	})
 	if readErr != nil {

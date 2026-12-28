@@ -3,36 +3,15 @@
  * It talks only to /api on the same loopback address this page was served from.
  * There is no other origin, no CDN and no outbound request of any kind.
  *
- * Every <option> this file creates is given an explicit value. An option with no
+ * Every option element this file creates is given an explicit value. An option with no
  * value submits its own label text, which is how a placeholder reading
  * "— not allocated —" ends up in somebody's register.
  */
 (function () {
   "use strict";
 
-  /* ---------- theme toggle (same behaviour as the shared kit) ---------- */
-  var root = document.documentElement;
-  function themeNow() {
-    var t = root.getAttribute("data-theme");
-    if (t) return t;
-    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-  }
-  var themer = document.querySelector("[data-themer]");
-  function paintThemer() {
-    if (!themer) return;
-    var dark = themeNow() === "dark";
-    themer.textContent = dark ? "☀ Light" : "☾ Dark";
-    themer.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-  }
-  if (themer) {
-    paintThemer();
-    themer.addEventListener("click", function () {
-      var next = themeNow() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("omsme-theme", next); } catch (e) { /* private mode */ }
-      paintThemer();
-    });
-  }
+  /* The Theme button is run by the shared assets/ui.js, loaded after this file. A second
+     handler here toggled it twice per click, so the button did nothing. */
 
   /* ---------- small helpers ---------- */
   var $ = function (id) { return document.getElementById(id); };
@@ -44,7 +23,7 @@
   }
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
 
-  // option builds an <option> with an EXPLICIT value, always.
+  // option builds an option element with an EXPLICIT value, always.
   function option(value, label, selected) {
     var o = document.createElement("option");
     o.value = String(value);
@@ -518,6 +497,7 @@
       pstate.appendChild(el("p", "hint", "No payload: " + payload.payloadError));
     }
     $("payload-text").textContent = payload.payload || "";
+    $("payload-schema").textContent = payload.schemaNote || "";
     $("payload-details").hidden = !payload.payload;
     $("prepare").disabled = !payload.payload || c.invoice.status === "irn-recorded";
     var link = $("download-payload");

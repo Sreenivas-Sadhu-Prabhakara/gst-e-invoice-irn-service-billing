@@ -34,6 +34,44 @@ const PayloadNotice = "This payload is this tool's own working layout, not a cop
 // today can be told apart from one saved after the layout changes.
 const PayloadLayoutVersion = "openmsme-field-service-einvoice-working-layout-v1"
 
+// SchemaVersion is one version of FORM GST INV-01 and the first document date
+// it applies to. The table is the only place the "Version" field is decided.
+type SchemaVersion struct {
+	From    Day    // first document date this version applies to; zero = from the start
+	Version string // the value written into the payload's "Version" field
+	Source  string
+}
+
+// schemaVersions, oldest first. Checked 22 December 2026. Notification
+// 05/2026-Central Tax, para 67, makes FORM GST INV-01 "Schema (Version 1.2)"
+// with effect from 1 January 2027 and changes the sample Version value from 1.1
+// to 1.2. No portal notice was found on whether 1.1 is still accepted after
+// that date, so the version follows the document date and SchemaNote tells the
+// operator what to do if the portal refuses the file.
+var schemaVersions = []SchemaVersion{
+	{Version: "1.1", Source: "FORM GST INV-01, schema version 1.1, for documents dated up to 31 December 2026"},
+	{From: NewDay(2027, time.January, 1), Version: "1.2",
+		Source: "Notification 05/2026-Central Tax, para 67, from 1 January 2027: https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf"},
+}
+
+// SchemaFor returns the schema version for a document dated d.
+func SchemaFor(d Day) SchemaVersion {
+	out := schemaVersions[0]
+	for _, v := range schemaVersions[1:] {
+		if !d.Before(v.From) {
+			out = v
+		}
+	}
+	return out
+}
+
+// SchemaNote is shown beside a payload: which version it carries, and why.
+func SchemaNote(d Day) string {
+	v := SchemaFor(d)
+	return "Schema version " + v.Version + ", chosen by the invoice date (" + v.Source + "). " +
+		"No portal notice was found on whether version 1.1 is still accepted for documents dated from 1 January 2027: if the portal refuses this file, check the Invoice Registration Portal's release notes."
+}
+
 // amount is a money figure written into the payload as an exact JSON number
 // with two decimals. It is marshalled from integer paise, so no amount in the
 // payload has ever been a binary float.
@@ -141,7 +179,7 @@ func BuildPayload(costed *Costed) (*Payload, error) {
 	}
 
 	p := &Payload{
-		Version: "1.1",
+		Version: SchemaFor(inv.Date).Version,
 		TranDtls: tranDetails{
 			TaxSch: "GST",
 			SupTyp: "B2B",

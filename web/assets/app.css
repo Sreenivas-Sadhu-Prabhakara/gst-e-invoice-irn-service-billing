@@ -46,7 +46,7 @@
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
 .chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .chip.red::before { background: var(--bad); }
-.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber { color: color-mix(in srgb, var(--warn) 85%, var(--ink)); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
 .chip.amber::before { background: var(--warn); }
 .chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
 .chip.green::before { background: var(--ok); }

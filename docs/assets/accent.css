@@ -1,1 +1,3 @@
 :root{--tool:#0f766e}
+/* this tool's name is long: on a phone it wraps instead of pushing the Theme button off screen */
+@media (max-width: 480px) { .topbar .brand { white-space: normal; min-width: 0; } }
