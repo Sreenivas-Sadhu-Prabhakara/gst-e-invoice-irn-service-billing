@@ -59,3 +59,15 @@ func TestPayloadVersionEitherSideOfTheSwitch(t *testing.T) {
 		}
 	}
 }
+
+// Review, 29 December 2026: the note beside a December 2026 invoice must warn about
+// the case that bites first, a 1.1 file uploaded after 31 December 2026, not only
+// about documents dated in 2027.
+func TestSchemaNoteWarnsAboutLateUploadOfAnOldVersion(t *testing.T) {
+	n := SchemaNote(NewDay(2026, time.December, 31))
+	for _, want := range []string{"upload date", "after 31 December 2026", "release notes"} {
+		if !strings.Contains(n, want) {
+			t.Errorf("SchemaNote for 31 December 2026 lacks %q: %s", want, n)
+		}
+	}
+}

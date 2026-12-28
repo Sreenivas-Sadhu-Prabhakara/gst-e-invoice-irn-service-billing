@@ -69,7 +69,7 @@ func SchemaFor(d Day) SchemaVersion {
 func SchemaNote(d Day) string {
 	v := SchemaFor(d)
 	return "Schema version " + v.Version + ", chosen by the invoice date (" + v.Source + "). " +
-		"No portal notice was found on whether version 1.1 is still accepted for documents dated from 1 January 2027: if the portal refuses this file, check the Invoice Registration Portal's release notes."
+		"No portal notice was found on whether the portal goes by the document date or the upload date, or on whether version 1.1 is still accepted after 31 December 2026: if the portal refuses this file, check the Invoice Registration Portal's release notes."
 }
 
 // amount is a money figure written into the payload as an exact JSON number
